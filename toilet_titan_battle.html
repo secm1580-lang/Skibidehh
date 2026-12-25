@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Toilet Titan Battle</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10131c;color:#eef4ff;font:15px system-ui;display:flex;justify-content:center}main{width:min(900px,100%);padding:12px}header{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}h2{font-size:18px;margin:5px 0}.stats{display:flex;gap:7px}.pill{background:#252d3e;padding:7px 10px;border-radius:10px;font-size:13px}canvas{width:100%;background:#171a29;border:1px solid #47516b;border-radius:14px;display:block;margin-top:10px;touch-action:none}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}button{background:#354764;color:white;border:0;border-radius:12px;padding:14px 5px;font-weight:bold;font-size:14px}button:active{background:#5b8ab9}.wide{grid-column:span 3;background:#176d82}.hint{font-size:12px;color:#bbc7dc;line-height:1.5}
+</style>
+<main><header><h2>🚽 TOILET TITAN: WAVE BATTLE</h2><div class="stats"><span class="pill" id="hp">Armor 100%</span><span class="pill" id="wave">Wave 1</span><span class="pill" id="score">K.O. 0</span></div></header>
+<canvas id="game" width="850" height="430"></canvas>
+<div class="grid">
+<button id="left">◀ GERAK</button><button id="beam">⚡ BEAM</button><button id="right">GERAK ▶</button>
+<button id="jump">⬆ LOMPAT</button><button id="slam">💥 SLAM</button><button id="guard">🛡️ GUARD</button>
+<button class="wide" id="next">RESPAWN WAVE</button></div>
+<p class="hint">Kontrol HP: tahan tombol kiri/kanan untuk bergerak. Beam menembak musuh yang segaris. Slam menyerang musuh terdekat. Guard mengurangi damage. Keyboard: A/D gerak, Space beam, W lompat, S slam, G guard.</p></main>
+<script>
+const c=document.getElementById('game'),g=c.getContext('2d');
+const hp=document.getElementById('hp'),wv=document.getElementById('wave'),sc=document.getElementById('score');
+let p={x:125,y:325,vy:0,armor:100,guard:false,beam:0,slam:0},wave=1,kos=0,enemies=[],keys={},shots=[],message='';
+function spawn(){enemies=[];for(let i=0;i<Math.min(2+wave,7);i++)enemies.push({x:500+i*65,y:325,hp:2+Math.floor(wave/2),cool:60+Math.random()*80});message='WAVE '+wave}
+function beam(){if(p.beam>0)return;p.beam=12;let e=enemies.find(e=>Math.abs(e.x-p.x)<650);if(e){e.hp-=2;if(e.hp<=0){enemies=enemies.filter(x=>x!==e);kos++;}}}
+function slam(){if(p.slam>0)return;p.slam=22;enemies=enemies.filter(e=>{if(Math.abs(e.x-p.x)<125){e.hp-=3;if(e.hp<=0){kos++;return false}}return true})}
+function jump(){if(p.y>=325)p.vy=-13}
+function update(){
+ if(keys.left)p.x-=4;if(keys.right)p.x+=4;p.x=Math.max(45,Math.min(790,p.x));
+ p.y+=p.vy;p.vy+=.65;if(p.y>325){p.y=325;p.vy=0}
+ if(p.beam>0)p.beam--;if(p.slam>0)p.slam--;
+ enemies.forEach(e=>{e.cool--;if(e.cool<=0){if(Math.abs(e.x-p.x)<430){p.armor-=p.guard?1:4;message='ENEMY HIT!'}e.cool=100+Math.random()*70}});
+ p.armor=Math.max(0,p.armor);if(p.armor===0)message='ARMOR HABIS — tekan RESPAWN';
+ if(enemies.length===0&&p.armor>0){wave++;p.armor=Math.min(100,p.armor+12);spawn()}
+ hp.textContent='Armor '+Math.round(p.armor)+'%';wv.textContent='Wave '+wave;sc.textContent='K.O. '+kos;
+}
+function draw(){
+ g.clearRect(0,0,850,430);
+ let grad=g.createLinearGradient(0,0,0,430);grad.addColorStop(0,'#252038');grad.addColorStop(1,'#111723');g.fillStyle=grad;g.fillRect(0,0,850,430);
+ for(let i=0;i<12;i++){g.fillStyle='#30364a';g.fillRect(i*78+12,245,45,80);g.fillStyle='#3c465e';g.fillRect(i*78+17,258,35,5)}
+ g.fillStyle='#33394a';g.fillRect(0,365,850,65);g.fillStyle='#d44779';g.fillRect(0,365,850,4);
+ // Titan Camera
+ g.fillStyle='#3f729d';g.fillRect(p.x-24,p.y-82,48,65);g.fillStyle='#759fc3';g.fillRect(p.x-18,p.y-75,36,48);
+ g.fillStyle='#26394f';g.fillRect(p.x-23,p.y-105,46,26);g.fillStyle='#8ce7ff';g.fillRect(p.x-16,p.y-98,32,10);
+ g.fillStyle='#293d55';g.fillRect(p.x-18,p.y-17,13,30);g.fillRect(p.x+5,p.y-17,13,30);g.fillStyle='#d74a7c';g.fillRect(p.x-26,p.y+7,23,9);g.fillRect(p.x+3,p.y+7,23,9);
+ g.fillStyle='#456a90';g.fillRect(p.x-39,p.y-70,14,42);g.fillRect(p.x+25,p.y-70,14,42);
+ if(p.guard){g.strokeStyle='#7fe7ff';g.lineWidth=5;g.beginPath();g.arc(p.x,p.y-43,58,-1.4,1.4);g.stroke()}
+ if(p.beam){g.strokeStyle='#fff';g.lineWidth=12;g.shadowColor='#ff3b7c';g.shadowBlur=22;g.beginPath();g.moveTo(p.x+35,p.y-62);g.lineTo(840,p.y-62);g.stroke();g.shadowBlur=0}
+ // Toilet monsters
+ enemies.forEach(e=>{g.fillStyle='#dce3ef';g.fillRect(e.x-28,e.y-40,56,37);g.fillStyle='#fff';g.fillRect(e.x-22,e.y-35,44,26);g.fillStyle='#f04470';g.fillRect(e.x-14,e.y-29,8,8);g.fillRect(e.x+6,e.y-29,8,8);
+ g.fillStyle='#aebbd0';g.fillRect(e.x-35,e.y-4,70,17);g.fillStyle='#68758e';g.fillRect(e.x-23,e.y+13,46,9);
+ g.fillStyle='#d64a80';g.fillRect(e.x-23,e.y-59,46,15);g.fillStyle='#293c58';g.fillRect(e.x-20,e.y-77,40,18);g.fillStyle='#ffe45c';g.fillRect(e.x-14,e.y-70,28,5);
+ g.fillStyle='#ffcf57';g.fillRect(e.x-18,e.y-83,36,5);
+ g.fillStyle='#8d9bb2';g.fillRect(e.x-22,e.y-50,44,4);
+ g.fillStyle='#fff';g.font='12px system-ui';g.fillText('HP '+e.hp,e.x-20,e.y-94)});
+ g.fillStyle='#fff';g.font='bold 16px system-ui';g.fillText('⚡ 20 HIT COMBO',25,32);g.fillText(message,25,58);
+ if(p.armor<=0){g.fillStyle='rgba(0,0,0,.65)';g.fillRect(0,0,850,430);g.fillStyle='#fff';g.font='bold 34px system-ui';g.fillText('TITAN DEFEATED',270,205);g.font='18px system-ui';g.fillText('Tekan RESPAWN WAVE untuk mulai lagi',245,240)}
+}
+function loop(){if(p.armor>0)update();draw();requestAnimationFrame(loop)}
+function bind(id,down,up){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();down()});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,e=>{if(up)up()}))}
+bind('left',()=>keys.left=true,()=>keys.left=false);bind('right',()=>keys.right=true,()=>keys.right=false);
+bind('beam',beam);bind('slam',slam);bind('jump',jump);bind('guard',()=>p.guard=true,()=>p.guard=false);
+document.getElementById('next').onclick=()=>{if(p.armor<=0){p.armor=100;wave=1;kos=0;p.x=125}spawn()};
+document.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(k==='a')keys.left=true;if(k==='d')keys.right=true;if(k===' ')beam();if(k==='w')jump();if(k==='s')slam();if(k==='g')p.guard=true});
+document.addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(k==='a')keys.left=false;if(k==='d')keys.right=false;if(k==='g')p.guard=false});
+spawn();loop();
+</script></html>
